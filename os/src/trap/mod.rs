@@ -4,12 +4,13 @@ use core::arch::global_asm;
 
 use riscv::register::{
     mtvec::TrapMode,
-    scause::{self, Exception, Trap},
-    stval, stvec,
+    scause::{self, Exception, Interrupt, Trap},
+    sie, stval, stvec,
 };
 
 use crate::syscall::syscall;
-use crate::task::exit_current_and_run_next;
+use crate::task::{exit_current_and_run_next, suspend_current_and_run_next};
+use crate::timer::set_next_trigger;
 
 pub use context::TrapContext;
 
@@ -43,6 +44,10 @@ pub extern "C" fn trap_handler(cx: &mut TrapContext) {
             );
             exit_current_and_run_next();
         }
+        Trap::Interrupt(Interrupt::SupervisorTimer) => {
+            set_next_trigger();
+            suspend_current_and_run_next();
+        }
         _ => panic!(
             "Unsupported trap {:?}, stval={:#x}, sepc={:#x}",
             cause,
@@ -50,4 +55,9 @@ pub extern "C" fn trap_handler(cx: &mut TrapContext) {
             cx.sepc
         ),
     }
+}
+
+pub fn enable_timer_interrupt() {
+    // Keep SIE clear in the kernel. Timer interrupts can preempt U-mode tasks.
+    unsafe { sie::set_stimer() };
 }

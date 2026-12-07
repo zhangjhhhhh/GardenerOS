@@ -11,6 +11,7 @@ BOOTLOADER := ../bootloader/$(SBI).bin
 
 # KERNEL ENTRY
 KERNEL_ENTRY_PA := 0x80200000
+QEMU_ARGS ?=
 
 # Binutils
 OBJDUMP := rust-objdump --arch-name=riscv64
@@ -48,6 +49,7 @@ run: build
 	@qemu-system-riscv64 \
 	    -machine virt \
 	    -nographic \
+	    $(QEMU_ARGS) \
 	    -bios $(BOOTLOADER) \
 	    -device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)
 
