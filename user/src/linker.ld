@@ -1,11 +1,9 @@
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
-PROVIDE(APP_BASE_ADDRESS = 0x80400000);
-
 SECTIONS
 {
-    . = APP_BASE_ADDRESS;
+    . = 0;
     .text : {
         *(.text.entry)
         *(.text .text.*)
@@ -22,12 +20,9 @@ SECTIONS
     }
     . = ALIGN(4K);
     .bss : {
-        start_bss = .;
         *(.bss .bss.*)
         *(.sbss .sbss.*)
-        end_bss = .;
     }
-    ASSERT(end_bss - APP_BASE_ADDRESS <= 0x20000, "Application exceeds its slot")
 
     /DISCARD/ : {
         *(.eh_frame)

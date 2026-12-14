@@ -1,30 +1,36 @@
-use riscv::register::sstatus::{self, SPP, Sstatus};
+use core::arch::asm;
 
 #[repr(C)]
 pub struct TrapContext {
     pub x: [usize; 32],
-    pub sstatus: Sstatus,
+    pub sstatus: usize,
     pub sepc: usize,
+    pub kernel_satp: usize,
+    pub kernel_sp: usize,
+    pub trap_handler: usize,
 }
 
 impl TrapContext {
-    pub fn set_sp(&mut self, sp: usize) {
-        self.x[2] = sp;
-    }
-
-    pub fn app_init_context(entry: usize, sp: usize) -> Self {
-        // riscv 0.11 的 sstatus::set_spp 是直接写 CSR 的函数，
-        // 写完后读回，得到 SPP=User 的 sstatus 快照。
-        unsafe {
-            sstatus::set_spp(SPP::User);
-        }
-        let sstatus = sstatus::read();
-        let mut cx = Self {
-            x: [0; 32],
+    pub fn app_init(
+        entry: usize,
+        user_sp: usize,
+        kernel_satp: usize,
+        kernel_sp: usize,
+        trap_handler: usize,
+    ) -> Self {
+        let mut sstatus: usize;
+        unsafe { asm!("csrr {}, sstatus", out(reg) sstatus) };
+        // Clear SPP and SIE: sret enters U-mode and the kernel runs without nested interrupts.
+        sstatus &= !((1 << 8) | (1 << 1));
+        let mut x = [0; 32];
+        x[2] = user_sp;
+        Self {
+            x,
             sstatus,
             sepc: entry,
-        };
-        cx.set_sp(sp);
-        cx
+            kernel_satp,
+            kernel_sp,
+            trap_handler,
+        }
     }
 }

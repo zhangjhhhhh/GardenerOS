@@ -10,6 +10,11 @@ SECTIONS
     stext = .;
     .text : {
         *(.text.entry)
+        . = ALIGN(4K);
+        strampoline = .;
+        KEEP(*(.text.trampoline))
+        etrampoline = .;
+        . = ALIGN(4K);
         *(.text .text.*)
     }
 
@@ -31,6 +36,7 @@ SECTIONS
 
     . = ALIGN(4K);
     edata = .;
+    sbss_with_stack = .;
     .bss : {
         *(.bss.stack)
         sbss = .;
@@ -41,6 +47,7 @@ SECTIONS
     . = ALIGN(4K);
     ebss = .;
     ekernel = .;
+    ASSERT(etrampoline - strampoline <= 4K, "Trap trampoline exceeds one page")
 
     /DISCARD/ : {
         *(.eh_frame)

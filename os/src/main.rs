@@ -1,5 +1,8 @@
 #![no_std]
 #![no_main]
+#![feature(alloc_error_handler)]
+
+extern crate alloc;
 
 #[macro_use]
 mod console;
@@ -8,6 +11,8 @@ mod sbi;
 
 mod config;
 mod loader;
+mod mm;
+mod sync;
 mod syscall;
 mod task;
 mod timer;
@@ -32,8 +37,9 @@ fn clear_bss() {
 pub fn rust_main() -> ! {
     clear_bss();
     println!("[kernel] Hello, world!");
+    mm::init();
     trap::init();
-    loader::load_apps();
+    task::init();
     trap::enable_timer_interrupt();
     timer::set_next_trigger();
     task::run_first_task()
